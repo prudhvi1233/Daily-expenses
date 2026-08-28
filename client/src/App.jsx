@@ -17,6 +17,8 @@ import MonthlyGrandTotalPage from './pages/MonthlyGrandTotalPage';
 import PlannerPage from './pages/PlannerPage';
 import Wallet from './pages/Wallet';
 import WalletHistory from './pages/WalletHistory';
+import IncomeHistory from './pages/IncomeHistory';
+import WeeklyIncomeDetailPage from './pages/WeeklyIncomeDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -59,6 +61,8 @@ function App() {
                 <Route path="planner" element={<PlannerPage />} />
                 <Route path="wallet" element={<Wallet />} />
                 <Route path="wallet/history" element={<WalletHistory />} />
+                <Route path="wallet/income-history" element={<IncomeHistory />} />
+                <Route path="wallet/income-history/:year/:week" element={<WeeklyIncomeDetailPage />} />
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="profile" element={<ProfilePage />} />
               </Route>

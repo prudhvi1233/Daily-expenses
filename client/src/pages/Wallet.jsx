@@ -92,31 +92,43 @@ const Wallet = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-10">
-        <div className="glass-panel p-5 flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500">
-            <MdArrowUpward size={24} />
+        <div className="glass-panel p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500">
+              <MdArrowUpward size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Money Added</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalAdded.toFixed(2)}</h3>
+            </div>
           </div>
-          <div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Money Added</p>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalAdded.toFixed(2)}</h3>
+          <button 
+            onClick={() => navigate('/dashboard/wallet/income-history')}
+            className="mt-4 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline self-start flex items-center gap-1"
+          >
+            View History <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+        <div className="glass-panel p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-xl bg-rose-500/10 text-rose-500">
+              <MdArrowDownward size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Personal Expenses</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalSpent.toFixed(2)}</h3>
+            </div>
           </div>
         </div>
-        <div className="glass-panel p-5 flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-rose-500/10 text-rose-500">
-            <MdArrowDownward size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Personal Expenses</p>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalSpent.toFixed(2)}</h3>
-          </div>
-        </div>
-        <div className="glass-panel p-5 flex items-center gap-4">
-          <div className="p-3 rounded-xl bg-orange-500/10 text-orange-500">
-            <MdRemove size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Other Deductions</p>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalDeducted.toFixed(2)}</h3>
+        <div className="glass-panel p-5 flex flex-col justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-xl bg-orange-500/10 text-orange-500">
+              <MdRemove size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-1">Other Deductions</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalDeducted.toFixed(2)}</h3>
+            </div>
           </div>
         </div>
       </div>
