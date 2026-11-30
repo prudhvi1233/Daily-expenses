@@ -102,12 +102,6 @@ const Wallet = () => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">₹{totalAdded.toFixed(2)}</h3>
             </div>
           </div>
-          <button 
-            onClick={() => navigate('/dashboard/wallet/income-history')}
-            className="mt-4 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline self-start flex items-center gap-1"
-          >
-            View History <span aria-hidden="true">&rarr;</span>
-          </button>
         </div>
         <div className="glass-panel p-5 flex flex-col justify-between">
           <div className="flex items-center gap-4">

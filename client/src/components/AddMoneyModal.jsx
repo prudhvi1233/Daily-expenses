@@ -53,7 +53,7 @@ const AddMoneyModal = ({ onClose, income = null }) => {
     }
   };
 
-  const sources = ['Salary', 'Dad given', 'Mom given', 'Savings', 'Freelance', 'Pocket money', 'Bonus', 'Cash received', 'Other'];
+  const sources = ['Salary', 'Dad given', 'Mom given', 'Savings', 'Freelance', 'Pocket money', 'Bonus', 'Cash received', 'Outside Money', 'Other'];
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
