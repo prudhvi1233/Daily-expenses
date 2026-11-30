@@ -18,6 +18,9 @@ const getTransporter = async () => {
         host: 'smtp.gmail.com',
         port: 465,
         secure: true,
+        connectionTimeout: 6000, // 6s timeout so it doesn't hang indefinitely on restrictive cloud hosts
+        greetingTimeout: 6000,
+        socketTimeout: 6000,
         auth: {
           user: EMAIL_USER.trim(),
           pass: cleanPass,
@@ -31,6 +34,9 @@ const getTransporter = async () => {
       host: EMAIL_HOST || 'smtp.gmail.com',
       port: Number(EMAIL_PORT) || 587,
       secure: EMAIL_SECURE === 'true',
+      connectionTimeout: 6000,
+      greetingTimeout: 6000,
+      socketTimeout: 6000,
       auth: {
         user: EMAIL_USER.trim(),
         pass: cleanPass,
@@ -46,6 +52,7 @@ const getTransporter = async () => {
     host: 'smtp.ethereal.email',
     port: 587,
     secure: false,
+    connectionTimeout: 6000,
     auth: {
       user: testAccount.user,
       pass: testAccount.pass,
@@ -54,13 +61,69 @@ const getTransporter = async () => {
   return cachedTransporter;
 };
 
+// Send email using Brevo (Sendinblue) HTTPS API (Port 443 - Never blocked by Render Free Tier)
+const sendViaBrevo = async ({ to, subject, html, text, name }) => {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.EMAIL_USER || 'prudhvibehara34@gmail.com';
+  const senderName = 'Daily Expenses';
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey.trim(),
+      'Content-Type': 'application/json',
+      'accept': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: to, name: name || to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || `Brevo API error: ${response.statusText}`);
+  }
+
+  console.log(`\x1b[32m[BREVO API SENT]\x1b[0m To: ${to} | MessageId: ${data.messageId}`);
+  return { messageId: data.messageId };
+};
+
+// Send email using Resend HTTPS API (Port 443 - Never blocked by Render Free Tier)
+const sendViaResend = async ({ to, subject, html, text }) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM || 'Daily Expenses <onboarding@resend.dev>';
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey.trim()}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || `Resend API error: ${response.statusText}`);
+  }
+
+  console.log(`\x1b[32m[RESEND API SENT]\x1b[0m To: ${to} | Id: ${data.id}`);
+  return { messageId: data.id };
+};
+
 /**
  * Send professional OTP email
- * @param {Object} options
- * @param {string} options.to - Recipient email
- * @param {string} options.otp - 6-digit OTP code
- * @param {string} options.purpose - 'login' | 'register'
- * @param {string} [options.name] - User name
+ * Supports: Brevo HTTPS API, Resend HTTPS API, and Nodemailer SMTP (Gmail/Custom)
  */
 const sendOtpEmail = async ({ to, otp, purpose, name }) => {
   const isLogin = purpose === 'login';
@@ -209,35 +272,51 @@ const sendOtpEmail = async ({ to, otp, purpose, name }) => {
     </html>
   `;
 
-  const transporter = await getTransporter();
-  const fromAddress = process.env.EMAIL_FROM || (process.env.EMAIL_USER ? `"Daily Expenses" <${process.env.EMAIL_USER}>` : '"Daily Expenses" <no-reply@dailyexpenses.com>');
+  const subject = `[${otp}] Your Daily Expenses ${actionTitle} Code`;
+  const text = `Your Daily Expenses verification code is: ${otp}. It expires in 5 minutes. Please do NOT share this code with anyone.`;
 
-  const mailOptions = {
-    from: fromAddress,
-    to,
-    subject: `[${otp}] Your Daily Expenses ${actionTitle} Code`,
-    text: `Your Daily Expenses verification code is: ${otp}. It expires in 5 minutes. Please do NOT share this code with anyone.`,
-    html: htmlContent,
-  };
+  // 1. If Brevo API Key is configured, use HTTPS API (never blocked by Render)
+  if (process.env.BREVO_API_KEY) {
+    return await sendViaBrevo({ to, subject, html: htmlContent, text, name });
+  }
 
-  const info = await transporter.sendMail(mailOptions);
-  
-  // Log delivery or preview link for testing
-  if (info.messageId) {
-    console.log(`\x1b[32m[EMAIL SENT]\x1b[0m To: ${to} | MessageId: ${info.messageId} | OTP: ${otp}`);
-    const preview = nodemailer.getTestMessageUrl(info);
-    if (preview) {
-      console.log(`\x1b[36m[EMAIL PREVIEW LINK]\x1b[0m ${preview}`);
+  // 2. If Resend API Key is configured, use HTTPS API (never blocked by Render)
+  if (process.env.RESEND_API_KEY) {
+    return await sendViaResend({ to, subject, html: htmlContent, text });
+  }
+
+  // 3. Fallback to Nodemailer SMTP (Works on Localhost and Paid Render, but blocked by Render Free Tier)
+  try {
+    const transporter = await getTransporter();
+    const fromAddress = process.env.EMAIL_FROM || (process.env.EMAIL_USER ? `"Daily Expenses" <${process.env.EMAIL_USER}>` : '"Daily Expenses" <no-reply@dailyexpenses.com>');
+
+    const mailOptions = {
+      from: fromAddress,
+      to,
+      subject,
+      text,
+      html: htmlContent,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    
+    if (info.messageId) {
+      console.log(`\x1b[32m[EMAIL SENT]\x1b[0m To: ${to} | MessageId: ${info.messageId} | OTP: ${otp}`);
+      const preview = nodemailer.getTestMessageUrl(info);
+      if (preview) {
+        console.log(`\x1b[36m[EMAIL PREVIEW LINK]\x1b[0m ${preview}`);
+      }
     }
-  }
 
-  if (!process.env.EMAIL_PASS) {
-    console.log(
-      `\x1b[33m[DEV NOTICE]\x1b[0m Real email delivery requires EMAIL_PASS in server/.env. Current test OTP is: \x1b[32m${otp}\x1b[0m`
-    );
+    return info;
+  } catch (err) {
+    if (err.code === 'ETIMEDOUT' || err.message?.includes('timeout') || err.message?.includes('Connection timeout')) {
+      throw new Error(
+        'Email delivery timed out. Note: Render Free Tier blocks outbound SMTP ports 465/587. Please add a BREVO_API_KEY or RESEND_API_KEY to your Render Environment Settings for HTTPS email delivery.'
+      );
+    }
+    throw err;
   }
-
-  return info;
 };
 
 module.exports = { sendOtpEmail };
