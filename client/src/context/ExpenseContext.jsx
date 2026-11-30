@@ -80,6 +80,19 @@ export const ExpenseProvider = ({ children }) => {
     }
   };
 
+  const clearAllUserData = async () => {
+    try {
+      const res = await api.delete('/users/clear-data');
+      setExpenses([]);
+      if (updateUser) {
+        updateUser({ walletBalance: 0 });
+      }
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || 'Error clearing user data');
+    }
+  };
+
   return (
     <ExpenseContext.Provider value={{
       expenses,
@@ -88,7 +101,8 @@ export const ExpenseProvider = ({ children }) => {
       fetchExpenses,
       addExpense,
       updateExpense,
-      deleteExpense
+      deleteExpense,
+      clearAllUserData,
     }}>
       {children}
     </ExpenseContext.Provider>

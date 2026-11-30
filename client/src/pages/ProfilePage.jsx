@@ -9,12 +9,12 @@ import {
   MdLockOutline, MdSettings, MdLanguage, MdAccessTime, MdPalette,
   MdBarChart, MdReceipt, MdAttachMoney, MdStar, MdFileDownload, 
   MdFileUpload, MdCloudUpload, MdDeleteForever, MdLogout, MdWarning, MdClose,
-  MdVisibility, MdVisibilityOff
+  MdVisibility, MdVisibilityOff, MdDeleteSweep
 } from 'react-icons/md';
 
 const ProfilePage = () => {
   const { user, logout, profilePic, updateProfilePic, updateUser } = useContext(AuthContext);
-  const { expenses } = useContext(ExpenseContext);
+  const { expenses, clearAllUserData } = useContext(ExpenseContext);
   const { theme, toggleTheme } = useContext(ThemeContext);
   const navigate = useNavigate();
   const fileInputRef = React.useRef(null);
@@ -23,6 +23,13 @@ const ProfilePage = () => {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showClearModal, setShowClearModal] = useState(false);
+  
+  // Clear data state
+  const [clearConfirm, setClearConfirm] = useState('');
+  const [isClearing, setIsClearing] = useState(false);
+  const [clearSuccess, setClearSuccess] = useState('');
+  const [clearError, setClearError] = useState('');
   
   // Password form state
   const [passForm, setPassForm] = useState({ current: '', new: '', confirm: '' });
@@ -99,6 +106,25 @@ const ProfilePage = () => {
       // Mock API delete
       logout();
       navigate('/');
+    }
+  };
+
+  const handleClearAllData = async () => {
+    if (clearConfirm.trim().toUpperCase() !== 'CLEAR') return;
+    try {
+      setIsClearing(true);
+      setClearError('');
+      await clearAllUserData();
+      setClearSuccess('All your stored data has been completely wiped!');
+      setTimeout(() => {
+        setShowClearModal(false);
+        setClearConfirm('');
+        setClearSuccess('');
+      }, 1500);
+    } catch (err) {
+      setClearError(err.message || 'Failed to wipe data.');
+    } finally {
+      setIsClearing(false);
     }
   };
 
@@ -301,6 +327,19 @@ const ProfilePage = () => {
                 <MdCloudUpload size={18} />
                 Backup Database
               </button>
+              <button 
+                onClick={() => {
+                  setClearConfirm('');
+                  setClearError('');
+                  setClearSuccess('');
+                  setShowClearModal(true);
+                }}
+                className="py-2.5 px-4 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-medium rounded-xl flex items-center gap-2 transition-colors border border-red-500/20"
+                title="Wipe all stored transactions, expenses, budgets, and wallet data"
+              >
+                <MdDeleteSweep size={18} />
+                Clear All Data
+              </button>
             </div>
           </motion.div>
 
@@ -447,6 +486,85 @@ const ProfilePage = () => {
               >
                 Permanently Delete Account
               </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Clear All Stored Data Modal */}
+      <AnimatePresence>
+        {showClearModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => !isClearing && setShowClearModal(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="auth-glass w-full max-w-md p-8 relative z-10 border-red-500/30"
+            >
+              <button 
+                onClick={() => !isClearing && setShowClearModal(false)} 
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+              >
+                <MdClose size={24} />
+              </button>
+              
+              <div className="flex items-center gap-3 mb-4 text-red-500">
+                <MdWarning size={28} />
+                <h2 className="text-2xl font-bold">Wipe All Stored Data</h2>
+              </div>
+              
+              <p className="text-slate-600 dark:text-slate-300 mb-6 text-sm leading-relaxed">
+                This will permanently wipe all your recorded transactions, expenses, incomes, wallet deductions, budgets, goals, and tasks. <strong>Your account will remain active</strong>, but all your data will be reset.
+              </p>
+
+              {clearError && <div className="mb-4 p-3 rounded-xl bg-red-500/10 text-red-500 text-sm border border-red-500/20">{clearError}</div>}
+              {clearSuccess && <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 text-emerald-500 text-sm border border-emerald-500/20">{clearSuccess}</div>}
+
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">
+                  To confirm, type <span className="font-bold text-red-500 select-none">CLEAR</span> below:
+                </label>
+                <input 
+                  type="text" 
+                  className="auth-input w-full p-3 border-red-500/30 focus:border-red-500 uppercase" 
+                  value={clearConfirm} 
+                  onChange={(e) => setClearConfirm(e.target.value)} 
+                  placeholder="CLEAR"
+                  disabled={isClearing}
+                  autoFocus
+                />
+              </div>
+              
+              <div className="flex gap-3">
+                <button 
+                  type="button"
+                  onClick={() => setShowClearModal(false)}
+                  disabled={isClearing}
+                  className="flex-1 py-3 px-4 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-medium rounded-xl transition-colors border border-slate-200 dark:border-white/5 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleClearAllData}
+                  disabled={clearConfirm.trim().toUpperCase() !== 'CLEAR' || isClearing}
+                  className="flex-1 py-3 px-4 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(239,68,68,0.3)] disabled:shadow-none flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isClearing ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                      </svg>
+                      <span>Wiping...</span>
+                    </>
+                  ) : (
+                    <span>Wipe All Data</span>
+                  )}
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

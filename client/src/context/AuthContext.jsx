@@ -43,15 +43,72 @@ export const AuthProvider = ({ children }) => {
     fetchUser();
   }, []);
 
+  // OTP Login Methods
+  const sendLoginOtp = async (email) => {
+    try {
+      setError(null);
+      const res = await api.post('/users/login/send-otp', { email });
+      return res.data;
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to send OTP';
+      setError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  const verifyLoginOtp = async (email, otp) => {
+    try {
+      setError(null);
+      const res = await api.post('/users/login/verify-otp', { email, otp });
+      setUser(res.data);
+      localStorage.setItem('userInfo', JSON.stringify(res.data));
+      return res.data;
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Verification failed';
+      setError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  // OTP Registration Methods
+  const sendRegisterOtp = async (name, email, password) => {
+    try {
+      setError(null);
+      const res = await api.post('/users/register/send-otp', { name, email, password });
+      return res.data;
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to send verification code';
+      setError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  const verifyRegisterOtp = async (email, otp) => {
+    try {
+      setError(null);
+      const res = await api.post('/users/register/verify-otp', { email, otp });
+      setUser(res.data);
+      localStorage.setItem('userInfo', JSON.stringify(res.data));
+      return res.data;
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Registration verification failed';
+      setError(msg);
+      throw new Error(msg);
+    }
+  };
+
+  // Legacy direct login and registration methods
   const login = async (email, password) => {
     try {
       setError(null);
       const res = await api.post('/users/login', { email, password });
       setUser(res.data);
       localStorage.setItem('userInfo', JSON.stringify(res.data));
+      return res.data;
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
-      throw err;
+      const msg = err.response?.data?.message || 'Login failed';
+      setError(msg);
+      throw new Error(msg);
     }
   };
 
@@ -61,9 +118,11 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/users', { name, email, password });
       setUser(res.data);
       localStorage.setItem('userInfo', JSON.stringify(res.data));
+      return res.data;
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
-      throw err;
+      const msg = err.response?.data?.message || 'Registration failed';
+      setError(msg);
+      throw new Error(msg);
     }
   };
 
@@ -91,8 +150,27 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const clearError = () => setError(null);
+
   return (
-    <AuthContext.Provider value={{ user, loading, error, login, register, logout, profilePic, updateProfilePic, updateUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        error,
+        clearError,
+        sendLoginOtp,
+        verifyLoginOtp,
+        sendRegisterOtp,
+        verifyRegisterOtp,
+        login,
+        register,
+        logout,
+        profilePic,
+        updateProfilePic,
+        updateUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
