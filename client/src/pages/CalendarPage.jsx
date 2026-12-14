@@ -54,7 +54,7 @@ const CalendarPage = () => {
     if (!amount) return 'bg-black/5 dark:bg-black/20 hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300';
     if (calendarMode === 'income') {
       if (amount < 300) return 'bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30';
-      if (amount <= 600) return 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30';
+      if (amount <= 500) return 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30';
       return 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30';
     }
     if (amount < 100) return 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30';
@@ -198,8 +198,8 @@ const CalendarPage = () => {
           <>
             <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-black/5 dark:bg-black/20 border border-black/10 dark:border-white/10"></div> No Earnings</div>
             <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-red-500/20 border border-red-500/30"></div> &lt; ₹300</div>
-            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-amber-500/20 border border-amber-500/30"></div> ₹300 - ₹600</div>
-            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-emerald-500/20 border border-emerald-500/30"></div> &gt; ₹600</div>
+            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-amber-500/20 border border-amber-500/30"></div> ₹300 - ₹500</div>
+            <div className="flex items-center gap-2"><div className="w-4 h-4 rounded bg-emerald-500/20 border border-emerald-500/30"></div> &gt; ₹500</div>
           </>
         ) : (
           <>

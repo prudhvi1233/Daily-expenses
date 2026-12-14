@@ -1,8 +1,11 @@
 import React, { useState, useContext, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { TaskContext } from '../context/TaskContext';
 import { calculateSummaries } from '../utils/dashboardUtils';
+import SummaryCard from '../components/SummaryCard';
+import EarningsDashboardView from '../components/EarningsDashboardView';
 import ExpenseForm from '../components/ExpenseForm';
 import AddMoneyModal from '../components/AddMoneyModal';
 import VoiceExpenseModal from '../components/VoiceExpenseModal';
@@ -17,31 +20,6 @@ import {
 import { format, parseISO, isSameDay, startOfWeek, addDays } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-const SummaryCard = ({ title, expenseAmount, earningAmount, icon, colorClass }) => (
-  <div className="glass-panel p-3 sm:p-4 lg:p-5 flex flex-col justify-between gap-2.5 hover:-translate-y-1 transition-transform duration-300">
-    <div className="flex items-center gap-2 sm:gap-3">
-      <div className={`p-2 sm:p-2.5 rounded-xl flex-shrink-0 ${colorClass}`}>
-        {React.cloneElement(icon, { size: 18 })}
-      </div>
-      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold truncate">{title}</p>
-    </div>
-    <div className="space-y-1.5 pt-1.5 border-t border-black/5 dark:border-white/5">
-      <div className="flex items-center justify-between gap-1.5">
-        <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">Exp</span>
-        <span className="text-xs sm:text-sm lg:text-base font-bold text-rose-600 dark:text-rose-400 truncate">
-          ₹{expenseAmount.toFixed(2)}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-1.5">
-        <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">Earn</span>
-        <span className="text-xs sm:text-sm lg:text-base font-bold text-emerald-600 dark:text-emerald-400 truncate">
-          ₹{earningAmount.toFixed(2)}
-        </span>
-      </div>
-    </div>
-  </div>
-);
-
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const Dashboard = () => {
@@ -49,6 +27,7 @@ const Dashboard = () => {
   const { tasks, loading: tasksLoading } = useContext(TaskContext);
   const navigate = useNavigate();
   
+  const [dashboardMode, setDashboardMode] = useState('expense'); // 'expense' | 'income'
   const [addModalType, setAddModalType] = useState(null); // null | 'expense' | 'income'
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -112,16 +91,8 @@ const Dashboard = () => {
   
   if (expensesLoading || tasksLoading) return <div className="text-center py-10 text-slate-500 dark:text-slate-400 animate-pulse">Loading dashboard...</div>;
 
-  const {
-    today,
-    week,
-    month,
-    year,
-    earningsToday,
-    earningsWeek,
-    earningsMonth,
-    earningsYear
-  } = calculateSummaries(expenses);
+  const summaries = calculateSummaries(expenses);
+  const { today, week, month, year } = summaries;
 
   const currentDayName = DAYS[new Date().getDay()];
   const todayTasks = tasks.filter(t => t.dayOfWeek === currentDayName);
@@ -136,9 +107,43 @@ const Dashboard = () => {
   return (
     <div className="pb-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100">Dashboard</h1>
-        <div className="flex gap-2 w-full sm:w-auto">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 sm:mb-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100">Dashboard</h1>
+          <div
+            role="tablist"
+            aria-label="Dashboard view"
+            className="inline-flex items-center p-1 rounded-xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dashboardMode === 'expense'}
+              onClick={() => setDashboardMode('expense')}
+              className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                dashboardMode === 'expense'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Expenses
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={dashboardMode === 'income'}
+              onClick={() => setDashboardMode('income')}
+              className={`px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 ${
+                dashboardMode === 'income'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Earnings
+            </button>
+          </div>
+        </div>
+        <div className="flex gap-2 w-full md:w-auto">
           <button 
             onClick={() => setIsVoiceExpenseOpen(true)}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#172033] hover:bg-slate-700 dark:bg-white/10 dark:hover:bg-white/20 text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-black/10 text-sm sm:text-base border border-[#172033] dark:border-white/10"
@@ -188,40 +193,59 @@ const Dashboard = () => {
         </div>
       </div>
       
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-        <SummaryCard 
-          title="Today"
-          expenseAmount={today}
-          earningAmount={earningsToday}
-          icon={<MdToday className="text-blue-400" />} 
-          colorClass="bg-blue-500/10 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]"
-        />
-        <SummaryCard 
-          title="This Week"
-          expenseAmount={week}
-          earningAmount={earningsWeek}
-          icon={<MdDateRange className="text-emerald-400" />} 
-          colorClass="bg-emerald-500/10 border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
-        />
-        <SummaryCard 
-          title="This Month"
-          expenseAmount={month}
-          earningAmount={earningsMonth}
-          icon={<MdCalendarMonth className="text-amber-400" />} 
-          colorClass="bg-amber-500/10 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]"
-        />
-        <SummaryCard 
-          title="This Year"
-          expenseAmount={year}
-          earningAmount={earningsYear}
-          icon={<MdAnalytics className="text-purple-400" />} 
-          colorClass="bg-purple-500/10 border border-purple-500/20 shadow-[0_0_15px_rgba(139,92,246,0.1)]"
-        />
-      </div>
+      <AnimatePresence mode="wait">
+        {dashboardMode === 'income' ? (
+          <motion.div
+            key="earnings-dashboard"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+          >
+            <EarningsDashboardView
+              expenses={expenses}
+              summaries={summaries}
+              navigate={navigate}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="expense-dashboard"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+          >
+            {/* Summary Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+              <SummaryCard 
+                title="Today"
+                amount={today}
+                icon={<MdToday className="text-blue-400" />} 
+                colorClass="bg-blue-500/10 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]"
+              />
+              <SummaryCard 
+                title="This Week"
+                amount={week}
+                icon={<MdDateRange className="text-emerald-400" />} 
+                colorClass="bg-emerald-500/10 border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
+              />
+              <SummaryCard 
+                title="This Month"
+                amount={month}
+                icon={<MdCalendarMonth className="text-amber-400" />} 
+                colorClass="bg-amber-500/10 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]"
+              />
+              <SummaryCard 
+                title="This Year"
+                amount={year}
+                icon={<MdAnalytics className="text-purple-400" />} 
+                colorClass="bg-purple-500/10 border border-purple-500/20 shadow-[0_0_15px_rgba(139,92,246,0.1)]"
+              />
+            </div>
 
-      {/* Main Grid: Spending Overview + Today's Planner */}
-      <div className="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+            {/* Main Grid: Spending Overview + Today's Planner */}
+            <div className="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
         
         {/* Spending Overview */}
         <div className="glass-panel p-4 sm:p-6 flex flex-col h-full">
@@ -354,9 +378,12 @@ const Dashboard = () => {
                 </div>
               )
             })}
-          </div>
+            </div>
+          )}
+        </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
       {addModalType && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
