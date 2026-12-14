@@ -1,31 +1,43 @@
-import React, { useState, useContext, useMemo } from 'react';
+import React, { useState, useContext, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { TaskContext } from '../context/TaskContext';
 import { calculateSummaries } from '../utils/dashboardUtils';
 import ExpenseForm from '../components/ExpenseForm';
+import AddMoneyModal from '../components/AddMoneyModal';
 import VoiceExpenseModal from '../components/VoiceExpenseModal';
 import TaskList from '../components/TaskList';
 import TaskForm from '../components/TaskForm';
 import { 
-  MdToday, MdDateRange, MdCalendarMonth, MdAnalytics, MdReceipt, MdAdd, 
+  MdToday, MdDateRange, MdCalendarMonth, MdAnalytics, MdAdd, 
   MdArrowForward, MdRestaurantMenu, MdDirectionsBus, MdLocalHospital, 
-  MdShoppingCart, MdAttachMoney, MdMic 
+  MdShoppingCart, MdAttachMoney, MdMic, MdKeyboardArrowDown,
+  MdTrendingUp, MdTrendingDown, MdClose
 } from 'react-icons/md';
 import { format, parseISO, isSameDay, startOfWeek, addDays } from 'date-fns';
-import { formatTime12Hour } from '../utils/formatTime';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-const SummaryCard = ({ title, amount, icon, colorClass, fullWidth }) => (
-  <div className={`glass-panel p-4 sm:p-5 lg:p-6 flex items-center gap-3 sm:gap-4 hover:-translate-y-1 transition-transform duration-300 ${fullWidth ? 'w-full' : ''}`}>
-    <div className={`p-3 sm:p-4 rounded-xl flex-shrink-0 ${colorClass}`}>
-      {React.cloneElement(icon, { size: 24 })}
+const SummaryCard = ({ title, expenseAmount, earningAmount, icon, colorClass }) => (
+  <div className="glass-panel p-3 sm:p-4 lg:p-5 flex flex-col justify-between gap-2.5 hover:-translate-y-1 transition-transform duration-300">
+    <div className="flex items-center gap-2 sm:gap-3">
+      <div className={`p-2 sm:p-2.5 rounded-xl flex-shrink-0 ${colorClass}`}>
+        {React.cloneElement(icon, { size: 18 })}
+      </div>
+      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold truncate">{title}</p>
     </div>
-    <div className="min-w-0 flex-1">
-      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mb-0.5 sm:mb-1 truncate">{title}</p>
-      <h3 className="text-base sm:text-lg lg:text-2xl font-bold text-slate-800 dark:text-slate-100 truncate">
-        {title === 'Total Transactions' ? amount : `₹${amount.toFixed(2)}`}
-      </h3>
+    <div className="space-y-1.5 pt-1.5 border-t border-black/5 dark:border-white/5">
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">Exp</span>
+        <span className="text-xs sm:text-sm lg:text-base font-bold text-rose-600 dark:text-rose-400 truncate">
+          ₹{expenseAmount.toFixed(2)}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">Earn</span>
+        <span className="text-xs sm:text-sm lg:text-base font-bold text-emerald-600 dark:text-emerald-400 truncate">
+          ₹{earningAmount.toFixed(2)}
+        </span>
+      </div>
     </div>
   </div>
 );
@@ -37,11 +49,23 @@ const Dashboard = () => {
   const { tasks, loading: tasksLoading } = useContext(TaskContext);
   const navigate = useNavigate();
   
-  const [isExpenseAddOpen, setIsExpenseAddOpen] = useState(false);
+  const [addModalType, setAddModalType] = useState(null); // null | 'expense' | 'income'
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
 
   const [isVoiceExpenseOpen, setIsVoiceExpenseOpen] = useState(false);
+  const addMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(event.target)) {
+        setIsAddMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Spending Overview Chart Data (Current Week: Mon - Sun)
   const chartData = useMemo(() => {
@@ -88,7 +112,16 @@ const Dashboard = () => {
   
   if (expensesLoading || tasksLoading) return <div className="text-center py-10 text-slate-500 dark:text-slate-400 animate-pulse">Loading dashboard...</div>;
 
-  const { today, week, month, year, totalCount } = calculateSummaries(expenses);
+  const {
+    today,
+    week,
+    month,
+    year,
+    earningsToday,
+    earningsWeek,
+    earningsMonth,
+    earningsYear
+  } = calculateSummaries(expenses);
 
   const currentDayName = DAYS[new Date().getDay()];
   const todayTasks = tasks.filter(t => t.dayOfWeek === currentDayName);
@@ -114,47 +147,77 @@ const Dashboard = () => {
             <span className="hidden sm:inline">Add by Voice</span>
             <span className="sm:hidden">Voice</span>
           </button>
-          <button 
-            onClick={() => setIsExpenseAddOpen(true)}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20 text-sm sm:text-base"
-          >
-            <MdAdd size={20} />
-            <span className="hidden sm:inline">Add Expense</span>
-            <span className="sm:hidden">Add</span>
-          </button>
+          <div className="relative flex-1 sm:flex-none" ref={addMenuRef}>
+            <button 
+              type="button"
+              onClick={() => setIsAddMenuOpen((prev) => !prev)}
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-blue-500/20 text-sm sm:text-base"
+            >
+              <MdAdd size={20} />
+              <span>Add</span>
+              <MdKeyboardArrowDown size={18} className={`transition-transform duration-200 ${isAddMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isAddMenuOpen && (
+              <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl py-1.5 z-40">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddModalType('expense');
+                    setIsAddMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors text-left"
+                >
+                  <MdTrendingDown size={18} className="text-rose-500" />
+                  <span>Add Expense</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddModalType('income');
+                    setIsAddMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors text-left"
+                >
+                  <MdTrendingUp size={18} className="text-emerald-500" />
+                  <span>Add Earnings</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
         <SummaryCard 
-          title="Today's Exp" amount={today} 
+          title="Today"
+          expenseAmount={today}
+          earningAmount={earningsToday}
           icon={<MdToday className="text-blue-400" />} 
           colorClass="bg-blue-500/10 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]"
         />
         <SummaryCard 
-          title="This Week" amount={week} 
+          title="This Week"
+          expenseAmount={week}
+          earningAmount={earningsWeek}
           icon={<MdDateRange className="text-emerald-400" />} 
           colorClass="bg-emerald-500/10 border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.1)]"
         />
         <SummaryCard 
-          title="This Month" amount={month} 
+          title="This Month"
+          expenseAmount={month}
+          earningAmount={earningsMonth}
           icon={<MdCalendarMonth className="text-amber-400" />} 
           colorClass="bg-amber-500/10 border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]"
         />
         <SummaryCard 
-          title="This Year" amount={year} 
+          title="This Year"
+          expenseAmount={year}
+          earningAmount={earningsYear}
           icon={<MdAnalytics className="text-purple-400" />} 
           colorClass="bg-purple-500/10 border border-purple-500/20 shadow-[0_0_15px_rgba(139,92,246,0.1)]"
         />
-        <div className="col-span-2 lg:col-span-1 xl:col-span-1">
-          <SummaryCard 
-            title="Total Transactions" amount={totalCount} 
-            icon={<MdReceipt className="text-pink-400" />} 
-            colorClass="bg-pink-500/10 border border-pink-500/20 shadow-[0_0_15px_rgba(236,72,153,0.1)]"
-            fullWidth={true}
-          />
-        </div>
       </div>
 
       {/* Main Grid: Spending Overview + Today's Planner */}
@@ -295,9 +358,40 @@ const Dashboard = () => {
         )}
       </div>
 
-      {isExpenseAddOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <ExpenseForm onClose={() => setIsExpenseAddOpen(false)} />
+      {addModalType && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl space-y-3">
+            <div className="glass-panel p-3 sm:p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <label htmlFor="entry-type-select" className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  Category:
+                </label>
+                <select
+                  id="entry-type-select"
+                  value={addModalType}
+                  onChange={(e) => setAddModalType(e.target.value)}
+                  className="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-black/10 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none"
+                >
+                  <option value="expense">Expense</option>
+                  <option value="income">Earnings</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddModalType(null)}
+                aria-label="Close modal"
+                className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/5 flex-shrink-0"
+              >
+                <MdClose size={20} />
+              </button>
+            </div>
+
+            {addModalType === 'expense' ? (
+              <ExpenseForm onClose={() => setAddModalType(null)} />
+            ) : (
+              <AddMoneyModal embedded onClose={() => setAddModalType(null)} />
+            )}
+          </div>
         </div>
       )}
 

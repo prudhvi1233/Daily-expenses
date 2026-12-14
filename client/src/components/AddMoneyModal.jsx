@@ -2,12 +2,12 @@ import React, { useState, useContext } from 'react';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { MdClose } from 'react-icons/md';
 
-const AddMoneyModal = ({ onClose, income = null }) => {
+const AddMoneyModal = ({ onClose, income = null, embedded = false, defaultDate = null }) => {
   const { addExpense, updateExpense } = useContext(ExpenseContext);
   const [amount, setAmount] = useState(income ? income.amount : '');
   const [description, setDescription] = useState(income ? income.description : '');
   const [category, setCategory] = useState(income ? income.category : 'Salary');
-  const [date, setDate] = useState(income ? income.date : new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(income ? income.date : (defaultDate || new Date().toISOString().split('T')[0]));
   const [time, setTime] = useState(income ? income.time : new Date().toTimeString().split(' ')[0].substring(0, 5));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -55,17 +55,18 @@ const AddMoneyModal = ({ onClose, income = null }) => {
 
   const sources = ['Salary', 'Dad given', 'Mom given', 'Savings', 'Freelance', 'Pocket money', 'Bonus', 'Cash received', 'Outside Money', 'Other'];
 
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="glass-panel w-[95%] max-w-md mx-auto p-6 sm:p-8 animate-fade-in relative">
+  const content = (
+    <div className={`glass-panel w-full max-w-md mx-auto p-5 sm:p-7 animate-fade-in relative ${embedded ? '' : 'max-h-[90vh] overflow-y-auto'}`}>
+      {!embedded && (
         <button 
           onClick={onClose}
           className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-full hover:bg-black/5 dark:hover:bg-white/5"
         >
           <MdClose size={24} />
         </button>
+      )}
 
-        <h2 className="text-2xl font-bold mb-6 text-slate-800 dark:text-white">{income ? 'Edit Money Added' : 'Add Money'}</h2>
+      <h2 className="text-xl sm:text-2xl font-bold mb-5 text-slate-800 dark:text-white">{income ? 'Edit Money Added' : 'Add Earnings'}</h2>
         
         {error && <div className="mb-4 p-3 bg-red-100/50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg text-sm">{error}</div>}
 
@@ -148,7 +149,14 @@ const AddMoneyModal = ({ onClose, income = null }) => {
             </button>
           </div>
         </form>
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      {content}
     </div>
   );
 };

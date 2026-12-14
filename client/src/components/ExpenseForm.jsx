@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { format } from 'date-fns';
@@ -19,10 +19,12 @@ const ExpenseForm = ({ expense, onClose, defaultDate }) => {
   const [isAddingQuickExpense, setIsAddingQuickExpense] = useState(false);
   const [selectedQuickExpense, setSelectedQuickExpense] = useState(null);
   
-  const { register, handleSubmit, control, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, control, setValue, getValues, formState: { errors } } = useForm({
     defaultValues: expense ? {
       ...expense,
-      date: format(new Date(expense.date), 'yyyy-MM-dd')
+      date: typeof expense.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(expense.date)
+        ? expense.date.slice(0, 10)
+        : format(new Date(expense.date), 'yyyy-MM-dd')
     } : {
       date: defaultDate || format(new Date(), 'yyyy-MM-dd'),
       time: format(new Date(), 'HH:mm'),
@@ -30,6 +32,12 @@ const ExpenseForm = ({ expense, onClose, defaultDate }) => {
       paymentMethod: 'UPI'
     }
   });
+
+  useEffect(() => {
+    if (!expense && defaultDate) {
+      setValue('date', defaultDate);
+    }
+  }, [defaultDate, expense, setValue]);
 
   const onSubmit = async (data) => {
     try {
@@ -51,13 +59,15 @@ const ExpenseForm = ({ expense, onClose, defaultDate }) => {
     setSelectedQuickExpense(qe._id);
     try {
       setSubmitting(true);
+      const selectedDate = getValues('date') || defaultDate || format(new Date(), 'yyyy-MM-dd');
+      const selectedTime = getValues('time') || format(new Date(), 'HH:mm');
       await addExpense({
         amount: qe.amount,
         description: qe.description,
         category: qe.category || 'Food',
         paymentMethod: qe.paymentMethod || 'UPI',
-        date: format(new Date(), 'yyyy-MM-dd'),
-        time: format(new Date(), 'HH:mm')
+        date: selectedDate,
+        time: selectedTime
       });
       onClose();
     } catch (error) {

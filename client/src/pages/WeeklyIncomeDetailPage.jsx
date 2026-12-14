@@ -1,5 +1,5 @@
 import React, { useContext, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { format, parseISO, eachWeekOfInterval, startOfYear, endOfYear, endOfWeek, eachDayOfInterval } from 'date-fns';
 import { MdArrowBack, MdReceipt, MdCategory, MdTrendingUp, MdArrowUpward } from 'react-icons/md';
@@ -7,6 +7,7 @@ import { MdArrowBack, MdReceipt, MdCategory, MdTrendingUp, MdArrowUpward } from 
 const WeeklyIncomeDetailPage = () => {
   const { year, week } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { expenses } = useContext(ExpenseContext);
 
   const parsedYear = parseInt(year, 10);
@@ -72,7 +73,7 @@ const WeeklyIncomeDetailPage = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
         <div className="flex items-center gap-4">
           <button 
-            onClick={() => navigate('/dashboard/wallet/income-history')} 
+            onClick={() => navigate(location.state?.from || '/dashboard/wallet/income-history')} 
             className="p-2 -ml-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition-colors"
           >
             <MdArrowBack size={24} />
