@@ -7,6 +7,7 @@ export const TaskContext = createContext();
 export const TaskProvider = ({ children }) => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const { user } = useContext(AuthContext);
 
   const fetchTasks = async () => {
@@ -16,12 +17,15 @@ export const TaskProvider = ({ children }) => {
       const res = await api.get('/tasks');
       if (Array.isArray(res.data)) {
         setTasks(res.data);
+        setError(null);
       } else {
         console.error("Tasks API did not return an array:", res.data);
         setTasks([]);
+        setError('Invalid tasks response from server');
       }
     } catch (err) {
       console.error('Error fetching tasks:', err);
+      setError(err.response?.data?.message || 'Error fetching tasks');
     } finally {
       setLoading(false);
     }
@@ -61,7 +65,7 @@ export const TaskProvider = ({ children }) => {
   };
 
   return (
-    <TaskContext.Provider value={{ tasks, loading, addTask, updateTask, deleteTask }}>
+    <TaskContext.Provider value={{ tasks, loading, error, fetchTasks, addTask, updateTask, deleteTask }}>
       {children}
     </TaskContext.Provider>
   );

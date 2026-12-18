@@ -23,8 +23,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const Dashboard = () => {
-  const { expenses, loading: expensesLoading } = useContext(ExpenseContext);
-  const { tasks, loading: tasksLoading } = useContext(TaskContext);
+  const { expenses, loading: expensesLoading, error: expensesError, fetchExpenses } = useContext(ExpenseContext);
+  const { tasks, loading: tasksLoading, error: tasksError, fetchTasks } = useContext(TaskContext);
   const navigate = useNavigate();
   
   const [dashboardMode, setDashboardMode] = useState('expense'); // 'expense' | 'income'
@@ -193,6 +193,24 @@ const Dashboard = () => {
         </div>
       </div>
       
+      {(expensesError || tasksError) && (
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+          <span>
+            Unable to load latest data from the server ({expensesError || tasksError}). The backend may still be waking up.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              fetchExpenses();
+              fetchTasks();
+            }}
+            className="self-start sm:self-auto shrink-0 rounded-lg bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 text-xs font-semibold transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
         {dashboardMode === 'income' ? (
           <motion.div
