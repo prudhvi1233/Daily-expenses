@@ -3,6 +3,22 @@ import api from '../services/api';
 
 export const AuthContext = createContext();
 
+const getErrorMessage = (err, fallback) => {
+  if (err.response?.data?.message) {
+    return err.response.data.message;
+  }
+  if (err.response?.status === 503) {
+    return 'Server is starting up or temporarily unavailable (503). Please try again in a few seconds.';
+  }
+  if (err.code === 'ECONNABORTED') {
+    return 'Request timed out. The server may be waking up—please try again.';
+  }
+  if (!err.response) {
+    return 'Unable to reach the server. Please check your connection or backend status.';
+  }
+  return fallback;
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -50,7 +66,7 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/users/login/send-otp', { email });
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to send OTP';
+      const msg = getErrorMessage(err, 'Failed to send OTP');
       setError(msg);
       throw new Error(msg);
     }
@@ -64,7 +80,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('userInfo', JSON.stringify(res.data));
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Verification failed';
+      const msg = getErrorMessage(err, 'Verification failed');
       setError(msg);
       throw new Error(msg);
     }
@@ -77,7 +93,7 @@ export const AuthProvider = ({ children }) => {
       const res = await api.post('/users/register/send-otp', { name, email, password });
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to send verification code';
+      const msg = getErrorMessage(err, 'Failed to send verification code');
       setError(msg);
       throw new Error(msg);
     }
@@ -91,7 +107,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('userInfo', JSON.stringify(res.data));
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Registration verification failed';
+      const msg = getErrorMessage(err, 'Registration verification failed');
       setError(msg);
       throw new Error(msg);
     }
@@ -106,7 +122,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('userInfo', JSON.stringify(res.data));
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Login failed';
+      const msg = getErrorMessage(err, 'Login failed');
       setError(msg);
       throw new Error(msg);
     }
@@ -120,7 +136,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('userInfo', JSON.stringify(res.data));
       return res.data;
     } catch (err) {
-      const msg = err.response?.data?.message || 'Registration failed';
+      const msg = getErrorMessage(err, 'Registration failed');
       setError(msg);
       throw new Error(msg);
     }

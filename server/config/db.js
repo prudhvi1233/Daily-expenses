@@ -1,13 +1,21 @@
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
+  if (!process.env.MONGODB_URI) {
+    console.error('Error: MONGODB_URI environment variable is not set.');
+    return;
+  }
+
   try {
     // MongoDB Atlas URI format handles retryWrites etc.
-    const conn = await mongoose.connect(process.env.MONGODB_URI);
+    const conn = await mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+    });
     console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`Error: ${error.message}`);
-    process.exit(1);
+    console.error(`MongoDB connection error: ${error.message}`);
+    // Retry connection instead of crashing the process on Render cold starts
+    setTimeout(connectDB, 5000);
   }
 };
 
