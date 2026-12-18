@@ -49,14 +49,14 @@ const getDateKey = (rawDate) => {
 const getDailyEarningsBarColor = (amount) => {
   if (!amount) return '#334155';
   if (amount < 300) return '#ef4444';
-  if (amount <= 600) return '#f59e0b';
+  if (amount <= 500) return '#f59e0b';
   return '#10b981';
 };
 
 const getDailyEarningsTextClass = (amount) => {
   if (!amount) return 'text-slate-800 dark:text-slate-100';
   if (amount < 300) return 'text-red-500 dark:text-red-400';
-  if (amount <= 600) return 'text-amber-500 dark:text-amber-400';
+  if (amount <= 500) return 'text-amber-500 dark:text-amber-400';
   return 'text-emerald-500 dark:text-emerald-400';
 };
 
@@ -236,8 +236,8 @@ const EarningsDashboardView = ({ expenses, summaries, navigate }) => {
             {chartPeriod === 'daily' ? (
               <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>&lt; ₹300</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>₹300-₹600</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>&gt; ₹600</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>₹300 - ₹500</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>&gt; ₹500</span>
               </div>
             ) : (
               <span className="text-xs text-slate-500 dark:text-slate-400">Period Total</span>
